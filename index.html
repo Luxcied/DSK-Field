@@ -13,19 +13,23 @@
     input, textarea { width: 100%; box-sizing: border-box; margin: 4px 0; padding: 8px; font: inherit; }
     button { padding: 8px 14px; font: inherit; cursor: pointer; }
     #bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .link { background: none; border: none; color: #666; text-decoration: underline; padding: 0; margin-top: 16px; }
   </style>
 </head>
 <body>
   <h2>Class Announcements</h2>
 
   <div id="loginBox">
-    <p>Sign in with your @student.upm.edu.my Google account.</p>
-    <button id="googleBtn">Sign in with Google</button>
+    <p>Enter the class password to view announcements.</p>
+    <input id="pw" type="password" placeholder="Class password">
+    <button id="viewBtn">View announcements</button>
+    <p id="msg" class="meta"></p>
+    <button id="adminBtn" class="link">Admin login</button>
   </div>
 
   <div id="appBox" hidden>
     <div id="bar">
-      <span>Signed in as <b id="who"></b></span>
+      <span class="meta">Signed in</span>
       <button id="logout">Log out</button>
     </div>
 
@@ -41,13 +45,14 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, collection, addDoc, deleteDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+const CLASS_EMAIL = "dsk@students.com";
 const ADMINS = [
-  "you@student.upm.edu.my",
+  "dp260013@student.upm.edu.my",
   "rep1@student.upm.edu.my",
   "rep2@student.upm.edu.my"
 ];
@@ -66,11 +71,19 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
-$("googleBtn").onclick = () => {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ hd: "student.upm.edu.my" });
-  signInWithPopup(auth, provider).catch(e => alert(e.message));
+$("viewBtn").onclick = async () => {
+  $("msg").textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, CLASS_EMAIL, $("pw").value);
+  } catch (e) {
+    $("msg").textContent = "Wrong password. Please try again.";
+  }
 };
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("viewBtn").click(); });
+
+$("adminBtn").onclick = () =>
+  signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { $("msg").textContent = e.message; });
+
 $("logout").onclick = () => signOut(auth);
 
 $("postBtn").onclick = async () => {
@@ -90,13 +103,22 @@ $("postBtn").onclick = async () => {
 
 let unsubscribe = null;
 onAuthStateChanged(auth, user => {
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+
+  const email = (user && user.email || "").toLowerCase();
+  const isAdmin = ADMINS.includes(email);
+  const isClass = email === CLASS_EMAIL;
+
+  if (user && !isAdmin && !isClass) {
+    signOut(auth);
+    $("msg").textContent = "That account is not allowed.";
+    return;
+  }
+
   $("loginBox").hidden = !!user;
   $("appBox").hidden = !user;
-  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
   if (!user) return;
 
-  const isAdmin = ADMINS.includes((user.email || "").toLowerCase());
-  $("who").textContent = user.displayName || user.email;
   $("postBox").hidden = !isAdmin;
 
   const q = query(collection(db, "announcements"), orderBy("time", "desc"), limit(20));
@@ -135,9 +157,7 @@ onAuthStateChanged(auth, user => {
         list.appendChild(card);
       });
     },
-    err => {
-      $("list").textContent = "Access denied. Please sign in with your @student.upm.edu.my account.";
-    }
+    err => { $("list").textContent = "Could not load announcements: " + err.message; }
   );
 });
 </script>
