@@ -1,61 +1,275 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Class Announcements</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; }
-    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
-    .meta { color: #666; font-size: 13px; }
-    .card h3 { margin: 0 0 6px; }
-    .card p { white-space: pre-wrap; margin: 6px 0; }
-    input, textarea { width: 100%; box-sizing: border-box; margin: 4px 0; padding: 8px; font: inherit; }
-    button { padding: 8px 14px; font: inherit; cursor: pointer; }
-    #bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .link { background: none; border: none; color: #666; text-decoration: underline; padding: 0; margin-top: 16px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Class Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root[data-theme="dark"]{
+  --bg:#1b1c20; --paper:#2c2f35; --paper2:#353940; --ink:#f4ecd8; --muted:#b6b09f;
+  --blue:#a9d6f5; --link:#8fcdf7; --line:rgba(169,214,245,.16); --shadow:rgba(0,0,0,.45);
+  --tape:rgba(169,214,245,.5); --margin:rgba(169,214,245,.4);
+}
+:root[data-theme="light"]{
+  --bg:#e6dcc2; --paper:#fbf5e4; --paper2:#fffaf0; --ink:#2f3237; --muted:#6a6d73;
+  --blue:#a9d6f5; --link:#1d6aa5; --line:rgba(110,165,205,.35); --shadow:rgba(60,50,30,.25);
+  --tape:rgba(169,214,245,.85); --margin:rgba(110,165,205,.55);
+}
+:root{ --rule:repeating-linear-gradient(to bottom,transparent 0 31px,var(--line) 31px 32px); }
+*{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:"Patrick Hand","Segoe Print","Comic Sans MS",cursive;font-size:18px;line-height:1.35;-webkit-tap-highlight-color:transparent}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+
+/* phone frame */
+.phone{position:relative;width:100%;max-width:430px;height:100vh;height:100dvh;margin:0 auto;background:var(--paper);background-image:var(--rule);overflow:hidden;display:flex;flex-direction:column}
+.phone::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:2px;background:var(--margin);z-index:0}
+.phone::after{content:"";position:absolute;left:6px;top:0;bottom:0;width:20px;z-index:0;background-image:radial-gradient(circle at 10px 22px,var(--bg) 0 6px,transparent 7px);background-size:20px 44px;background-repeat:repeat-y}
+@media (min-width:600px){
+  body{display:flex;align-items:center;justify-content:center;min-height:100dvh}
+  .phone{height:min(880px,96dvh);border-radius:34px;border:8px solid #131418;box-shadow:0 22px 60px var(--shadow)}
+}
+.view{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;min-height:0;padding-left:42px}
+
+/* stop-motion */
+@keyframes wob{
+  0%{transform:translate(0,0) rotate(var(--r))}
+  25%{transform:translate(3px,-4px) rotate(calc(var(--r) + 4deg))}
+  50%{transform:translate(-2px,3px) rotate(calc(var(--r) - 3deg))}
+  75%{transform:translate(3px,2px) rotate(calc(var(--r) + 2deg))}
+}
+@keyframes jit{0%{transform:rotate(var(--tilt,0deg))}50%{transform:rotate(calc(var(--tilt,0deg) + .5deg)) translate(0,-1px)}}
+@keyframes pop{
+  0%{opacity:0;transform:scale(.7) rotate(-6deg)}
+  30%{opacity:1;transform:scale(1.06) rotate(3deg)}
+  60%{transform:scale(.97) rotate(-1.5deg)}
+  100%{transform:scale(1) rotate(var(--tilt,0deg))}
+}
+@keyframes bob{0%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1.5deg)}}
+@keyframes blink{0%,90%{transform:scaleY(1)}92%,97%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
+@keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-3deg)}50%{transform:translateX(5px) rotate(3deg)}75%{transform:translateX(-3px)}}
+@keyframes handsUp{0%{transform:translateY(46px)}50%{transform:translateY(16px)}100%{transform:translateY(0)}}
+@keyframes fly{
+  0%{opacity:1;transform:translate(0,0) rotate(0) scale(.5)}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1.1)}
+}
+
+/* stickers */
+.stickers{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.stk{position:absolute;font-family:"Caveat","Patrick Hand",cursive;font-weight:700;font-size:21px;padding:3px 11px;background:#f4ecd8;color:#2b2d31;border-radius:10px;box-shadow:0 0 0 3px #fdf8ec,3px 5px 0 3px rgba(0,0,0,.28);transform:rotate(var(--r));animation:wob var(--d) steps(1) infinite}
+.stk.e{font-size:28px;padding:6px;border-radius:50%;line-height:1}
+
+/* shared controls */
+.ib{width:38px;height:38px;flex:none;border:2.5px solid var(--ink);border-radius:52% 46% 55% 42%/46% 55% 42% 52%;background:var(--paper2);cursor:pointer;font-size:18px;line-height:1;padding:0}
+.ib:active,.btn:active{transform:scale(.93)}
+.btn{border:2.5px solid #2b2d31;border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--blue);color:#2b2d31;padding:8px 20px;cursor:pointer;box-shadow:2px 3px 0 var(--shadow)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink);box-shadow:none}
+.btn:disabled{opacity:.6}
+.field{width:100%;border:2.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--paper2);padding:10px 16px;outline:none}
+.field:focus{box-shadow:0 0 0 3px var(--blue)}
+
+/* login */
+.login{align-items:center;justify-content:center;text-align:center;padding:20px 28px 20px 52px}
+.corner{position:absolute;top:12px;right:12px}
+.title{font-family:"Caveat",cursive;font-size:46px;margin:0;line-height:1;transform:rotate(-2deg);text-decoration:underline wavy var(--blue) 3px;text-underline-offset:8px}
+.sub{margin:10px 0 16px;color:var(--muted)}
+#loginForm{width:100%;display:flex;flex-direction:column;gap:12px;align-items:center}
+#pw{text-align:center;letter-spacing:2px}
+.msg{min-height:24px;margin:10px 0 0;color:var(--ink)}
+.tiny{margin-top:18px;background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:15px}
+.face{width:132px;height:132px;display:block;color:var(--ink);overflow:visible}
+.bob{animation:bob 1.6s steps(1) infinite;margin-bottom:6px}
+.face .outline,.face .detail{fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.face .eyes,.face .m-smile{display:inline}
+.face .happy-eyes,.face .m-sad,.face .hands{display:none}
+.face .eyes circle{fill:currentColor;transform-box:fill-box;transform-origin:center;animation:blink 3.4s steps(1) infinite}
+.face .hands ellipse{fill:var(--paper2);stroke:currentColor;stroke-width:3.5}
+.face.cover .eyes{display:none}
+.face.cover .hands{display:inline;animation:handsUp .35s steps(1) both}
+.face.happy .eyes{display:none}
+.face.happy .happy-eyes{display:inline}
+.face.sad .m-smile{display:none}
+.face.sad .m-sad{display:inline}
+.face.sad{animation:shake .5s steps(1) 3}
+
+/* app */
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 4px 0;gap:8px}
+.top h1{font-family:"Caveat",cursive;font-size:36px;margin:0;line-height:1;transform:rotate(-1.5deg);text-decoration:underline wavy var(--blue) 2.5px;text-underline-offset:6px}
+.top .grp{display:flex;gap:8px}
+.adminbar{display:flex;gap:8px;padding:6px 12px 6px 0}
+.adminbar .btn{padding:5px 14px;font-size:16px}
+.scroll{flex:1;overflow-y:auto;padding:4px 14px 48px 0;scrollbar-width:thin}
+.empty{margin:40px 8px;text-align:center;color:var(--muted);font-size:20px}
+
+.card{position:relative;background:var(--paper2);border:2.5px solid var(--ink);border-radius:6px 14px 8px 16px/14px 8px 16px 6px;padding:18px 14px 12px;margin:22px 0;box-shadow:3px 4px 0 var(--shadow);animation:jit 1.4s steps(1) infinite}
+.card:nth-child(odd){--tilt:-.5deg}
+.card:nth-child(even){--tilt:.5deg}
+.card.pop{animation:pop .6s steps(1) both,jit 1.4s steps(1) .6s infinite}
+.tape{position:absolute;top:-13px;left:50%;width:84px;height:22px;margin-left:-42px;background:var(--tape);transform:rotate(-3deg);clip-path:polygon(0 0,4% 20%,0 40%,4% 60%,0 80%,0 100%,100% 100%,96% 80%,100% 60%,96% 40%,100% 20%,100% 0)}
+.card:nth-child(even) .tape{transform:rotate(3deg)}
+.tag{display:inline-block;font-family:"Caveat",cursive;font-weight:700;font-size:20px;padding:0 10px;border-radius:4px;transform:rotate(-2deg);margin-bottom:4px}
+.t-quiz{background:var(--blue);color:#2b2d31}
+.t-presentation{background:#f4ecd8;color:#2b2d31;border:2px dashed #2b2d31}
+.t-reminder{background:#4b4f57;color:#f4ecd8}
+.card h3{margin:2px 0;font-size:25px;line-height:1.15;overflow-wrap:anywhere}
+.meta{font-size:14px;color:var(--muted)}
+.body{margin-top:8px;overflow-wrap:anywhere}
+.body a{color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.hl{color:#2b2d31;border-radius:3px;padding:0 2px}
+.hl-g{background:#c8f0c8}.hl-r{background:#f7c5c5}.hl-b{background:#c5e3f7}.hl-y{background:#fbf1a9}
+.reacts{display:flex;gap:8px;margin-top:12px}
+.reacts button{border:2px dashed var(--muted);border-radius:20px;background:transparent;padding:1px 11px;cursor:pointer;font-size:19px}
+.reacts button:active{transform:scale(1.25) rotate(-6deg)}
+.adm{display:flex;gap:6px;justify-content:flex-end;margin-top:10px;padding-top:8px;border-top:2px dotted var(--line)}
+.adm .ib{width:34px;height:34px;font-size:15px}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.p{position:absolute;margin:-10px 0 0 -10px;font-size:20px;line-height:1;animation:fly var(--t) steps(9,end) both}
+.p.confetti{width:8px;height:12px;border-radius:2px;font-size:0}
+
+/* sheets */
+.sheet{position:absolute;inset:0;z-index:30;background:var(--paper);background-image:var(--rule);display:flex;flex-direction:column;gap:10px;padding:16px 16px 20px 44px;overflow-y:auto}
+.sheet h2{font-family:"Caveat",cursive;font-size:32px;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2.5px solid var(--ink);border-radius:18px;padding:3px 12px;background:transparent;cursor:pointer}
+.chip.on{background:var(--blue);color:#2b2d31;border-color:#2b2d31}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tools button{min-width:36px;height:36px;border:2px solid var(--ink);border-radius:8px;background:var(--paper2);cursor:pointer;padding:0 6px}
+.tools .sw{width:30px;min-width:30px;border-radius:50%}
+.sep{width:2px;height:24px;background:var(--line)}
+#editor{min-height:190px;border:2.5px solid var(--ink);border-radius:12px;background:var(--paper2);padding:10px 12px;outline:none;overflow-wrap:anywhere}
+#editor:focus{box-shadow:0 0 0 3px var(--blue)}
+#editor:empty::before{content:attr(data-ph);color:var(--muted)}
+#editor a{color:var(--link);text-decoration:underline}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+.stat{margin:8px 0}
+.stat .lbl{display:flex;justify-content:space-between;gap:8px;font-size:17px;margin-bottom:3px}
+.bar{height:16px;border:2.5px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--paper2)}
+.fill{height:100%;background:var(--blue)}
+.fill.warn{background:#f7c5c5}
+.note{font-size:14px;color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
 </head>
 <body>
-  <h2>Class Announcements</h2>
+<div class="phone">
 
-  <div id="loginBox">
-    <p>Enter the class password to view announcements.</p>
-    <input id="pw" type="password" placeholder="Class password">
-    <button id="viewBtn">View announcements</button>
-    <p id="msg" class="meta"></p>
-    <button id="adminBtn" class="link">Admin login</button>
+  <div class="stickers" aria-hidden="true">
+    <span class="stk" style="top:11%;right:5%;--r:8deg;--d:3.1s">&lt;/&gt;</span>
+    <span class="stk e" style="top:28%;left:3%;--r:-10deg;--d:2.7s">🐛</span>
+    <span class="stk" style="bottom:24%;right:4%;--r:-6deg;--d:3.6s">{ }</span>
+    <span class="stk e" style="bottom:7%;left:6%;--r:9deg;--d:2.9s">💾</span>
+    <span class="stk" style="top:56%;right:2%;--r:12deg;--d:3.3s">01010</span>
+    <span class="stk e" style="top:3%;left:34%;--r:-5deg;--d:3.8s">⌨️</span>
+    <span class="stk" style="bottom:42%;left:2%;--r:-12deg;--d:3.4s">git push</span>
+    <span class="stk e" style="bottom:4%;right:26%;--r:6deg;--d:3.0s">🖥️</span>
+    <span class="stk" style="top:44%;left:30%;--r:-4deg;--d:4s">404</span>
   </div>
 
-  <div id="appBox" hidden>
-    <div id="bar">
-      <span class="meta">Signed in</span>
-      <button id="logout">Log out</button>
+  <!-- LOGIN -->
+  <section id="loginView" class="view login">
+    <button class="ib themeBtn corner" type="button" aria-label="Switch theme"></button>
+    <div class="bob">
+      <svg id="face" class="face" viewBox="0 0 120 120" aria-hidden="true">
+        <path class="outline" d="M60 10c28 0 50 20 50 48s-21 50-50 50S10 86 10 58 32 10 60 10z"/>
+        <path class="detail" d="M52 11q-5-9 2-11M62 10q4-10 11-7"/>
+        <ellipse cx="30" cy="74" rx="9" ry="5" fill="#a9d6f5" opacity=".75"/>
+        <ellipse cx="90" cy="74" rx="9" ry="5" fill="#a9d6f5" opacity=".75"/>
+        <g class="eyes"><circle cx="42" cy="52" r="5"/><circle cx="78" cy="52" r="5"/></g>
+        <path class="detail happy-eyes" d="M34 55q8-9 16 0M70 55q8-9 16 0"/>
+        <path class="detail m-smile" d="M42 80q18 16 36 0"/>
+        <path class="detail m-sad" d="M44 90q16-14 32 0"/>
+        <g class="hands"><ellipse cx="40" cy="54" rx="16" ry="11"/><ellipse cx="80" cy="54" rx="16" ry="11"/></g>
+      </svg>
     </div>
+    <h1 class="title">Class Board</h1>
+    <p class="sub">psst… what's the password?</p>
+    <form id="loginForm">
+      <input id="pw" class="field" type="password" placeholder="password" aria-label="Class password" autocomplete="current-password">
+      <button id="viewBtn" class="btn" type="submit">Open the board</button>
+    </form>
+    <p id="msg" class="msg" role="alert"></p>
+    <button id="adminBtn" class="tiny" type="button">admin login</button>
+  </section>
 
-    <div id="postBox" class="card" hidden>
-      <b>New announcement</b>
-      <input id="title" placeholder="Title">
-      <textarea id="body" rows="4" placeholder="Details"></textarea>
-      <button id="postBtn">Post</button>
+  <!-- APP -->
+  <section id="appView" class="view" hidden>
+    <div class="top">
+      <h1>Class Board</h1>
+      <div class="grp">
+        <button class="ib themeBtn" type="button" aria-label="Switch theme"></button>
+        <button id="logout" class="ib" type="button" aria-label="Log out">↩</button>
+      </div>
     </div>
+    <div id="adminbar" class="adminbar" hidden>
+      <button id="newBtn" class="btn" type="button">＋ New</button>
+      <button id="usageBtn" class="btn ghost" type="button">📊 Usage</button>
+    </div>
+    <div class="scroll"><div id="list"></div></div>
+  </section>
 
-    <div id="list"></div>
+  <!-- EDITOR -->
+  <div id="editSheet" class="sheet" hidden>
+    <h2 id="sheetTitle">New announcement</h2>
+    <div id="chips" class="chips">
+      <button type="button" class="chip" data-cat="quiz">✏️ Quiz</button>
+      <button type="button" class="chip" data-cat="presentation">🎤 Presentation</button>
+      <button type="button" class="chip" data-cat="reminder">📌 Reminder</button>
+    </div>
+    <input id="titleIn" class="field" maxlength="150" placeholder="Title">
+    <div id="tools" class="tools">
+      <button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button>
+      <button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button>
+      <button type="button" data-cmd="underline" aria-label="Underline"><u>U</u></button>
+      <span class="sep"></span>
+      <button type="button" class="sw" data-cmd="hiliteColor" data-val="#c8f0c8" style="background:#c8f0c8" aria-label="Green highlight"></button>
+      <button type="button" class="sw" data-cmd="hiliteColor" data-val="#f7c5c5" style="background:#f7c5c5" aria-label="Red highlight"></button>
+      <button type="button" class="sw" data-cmd="hiliteColor" data-val="#c5e3f7" style="background:#c5e3f7" aria-label="Blue highlight"></button>
+      <button type="button" class="sw" data-cmd="hiliteColor" data-val="#fbf1a9" style="background:#fbf1a9" aria-label="Yellow highlight"></button>
+      <button type="button" data-cmd="hiliteColor" data-val="transparent" aria-label="Remove highlight">🚫</button>
+      <span class="sep"></span>
+      <button type="button" id="linkBtn" aria-label="Add link">🔗</button>
+      <button type="button" data-cmd="unlink" aria-label="Remove link">unlink</button>
+      <button type="button" data-cmd="removeFormat" aria-label="Clear formatting">Tₓ</button>
+    </div>
+    <div id="editor" contenteditable="true" data-ph="Write the details…"></div>
+    <div class="row">
+      <button id="cancelBtn" class="btn ghost" type="button">Cancel</button>
+      <button id="saveBtn" class="btn" type="button">Save</button>
+    </div>
   </div>
+
+  <!-- USAGE -->
+  <div id="usageSheet" class="sheet" hidden>
+    <h2>Usage today</h2>
+    <div id="usageBody">Loading…</div>
+    <div class="row">
+      <button id="usageRefresh" class="btn ghost" type="button">Refresh</button>
+      <button id="usageClose" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, deleteDoc, doc, query, orderBy, limit, onSnapshot, serverTimestamp }
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, getDoc, writeBatch, doc,
+         query, orderBy, limit, onSnapshot, serverTimestamp, increment }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+/* ---------- settings ---------- */
 const CLASS_EMAIL = "dsk@students.com";
 const ADMINS = [
-  "dp260013@student.upm.edu.my",
+  "you@student.upm.edu.my",
   "rep1@student.upm.edu.my",
   "rep2@student.upm.edu.my"
 ];
+const LIMITS = { reads: 50000, writes: 20000, storage: 1024 * 1024 * 1024 }; // Firebase free plan (check current numbers)
 
 const firebaseConfig = {
   apiKey: "AIzaSyCSLgbx-mC52_4bjow09MxI9ZAdGo3bo5k",
@@ -71,95 +285,379 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
-$("viewBtn").onclick = async () => {
-  $("msg").textContent = "";
-  try {
-    await signInWithEmailAndPassword(auth, CLASS_EMAIL, $("pw").value);
-  } catch (e) {
-    $("msg").textContent = "Wrong password. Please try again.";
-  }
+const CATS = {
+  quiz:         { label: "Quiz",         icon: "✏️", ph: "Quiz — subject" },
+  presentation: { label: "Presentation", icon: "🎤", ph: "Presentation — topic" },
+  reminder:     { label: "Reminder",     icon: "📌", ph: "Reminder" }
 };
-$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("viewBtn").click(); });
+const TPL = {
+  quiz: "<div><b>Subject:</b> </div><div><b>Date &amp; time:</b> </div><div><b>Venue:</b> </div><div><b>Topics:</b> </div>",
+  presentation: "<div><b>Topic:</b> </div><div><b>Date &amp; time:</b> </div><div><b>Group / order:</b> </div><div><b>Notes:</b> </div>",
+  reminder: ""
+};
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+function setTheme(t) {
+  root.dataset.theme = t;
+  document.querySelectorAll(".themeBtn").forEach(b => b.textContent = t === "dark" ? "☀️" : "🌙");
+  try { localStorage.setItem("theme", t); } catch (e) {}
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem("theme"); } catch (e) {}
+setTheme(savedTheme === "light" ? "light" : "dark");
+document.querySelectorAll(".themeBtn").forEach(b =>
+  b.onclick = () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
+
+/* ---------- sanitizer (only safe formatting survives) ---------- */
+const HL = { g: "#c8f0c8", r: "#f7c5c5", b: "#c5e3f7", y: "#fbf1a9" };
+const HLN = {};
+Object.entries(HL).forEach(([k, v]) => {
+  const t = document.createElement("span");
+  t.style.backgroundColor = v;
+  HLN[t.style.backgroundColor] = k;
+});
+function walk(src, dst) {
+  src.childNodes.forEach(n => {
+    if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); return; }
+    if (n.nodeType !== 1) return;
+    const t = n.nodeName;
+    if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED"].includes(t)) return;
+    let e = null;
+    if (t === "B" || t === "STRONG") e = document.createElement("b");
+    else if (t === "I" || t === "EM") e = document.createElement("i");
+    else if (t === "U") e = document.createElement("u");
+    else if (t === "BR") { dst.appendChild(document.createElement("br")); return; }
+    else if (t === "DIV" || t === "P") e = document.createElement("div");
+    else if (t === "SPAN") {
+      const k = HLN[n.style.backgroundColor];
+      if (k) { e = document.createElement("span"); e.className = "hl hl-" + k; }
+    } else if (t === "A") {
+      const h = n.getAttribute("href") || "";
+      if (/^https?:\/\//i.test(h)) {
+        e = document.createElement("a");
+        e.href = h; e.target = "_blank"; e.rel = "noopener noreferrer";
+      }
+    }
+    walk(n, e || dst);
+    if (e) dst.appendChild(e);
+  });
+}
+function cleanFragment(html) {
+  const body = new DOMParser().parseFromString("<body>" + html + "</body>", "text/html").body;
+  const out = document.createDocumentFragment();
+  walk(body, out);
+  return out;
+}
+function serialize(frag) {
+  const d = document.createElement("div");
+  d.appendChild(frag);
+  return d.innerHTML;
+}
+
+/* ---------- login ---------- */
+const face = $("face");
+function setFace(s) {
+  face.classList.remove("happy", "sad");
+  void face.getBoundingClientRect();
+  if (s) face.classList.add(s);
+}
+$("pw").addEventListener("focus", () => face.classList.add("cover"));
+$("pw").addEventListener("blur", () => face.classList.remove("cover"));
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pw = $("pw").value;
+  if (!pw) return;
+  $("msg").textContent = "";
+  $("viewBtn").disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, CLASS_EMAIL, pw);
+    setFace("happy");
+  } catch (err) {
+    setFace("sad");
+    $("msg").textContent = "Wrong password — try again ✏️";
+    setTimeout(() => setFace(""), 1800);
+  }
+  $("viewBtn").disabled = false;
+});
 
 $("adminBtn").onclick = () =>
   signInWithPopup(auth, new GoogleAuthProvider()).catch(e => { $("msg").textContent = e.message; });
 
-$("logout").onclick = () => signOut(auth);
+$("logout").onclick = () => { $("pw").value = ""; signOut(auth); };
 
-$("postBtn").onclick = async () => {
-  const title = $("title").value.trim();
-  const body = $("body").value.trim();
-  if (!title || !body) return alert("Please fill in both fields.");
-  try {
-    await addDoc(collection(db, "announcements"), {
-      title, body,
-      author: auth.currentUser.displayName || auth.currentUser.email,
-      time: serverTimestamp()
-    });
-    $("title").value = "";
-    $("body").value = "";
-  } catch (e) { alert("Could not post: " + e.message); }
-};
+/* ---------- usage counters ---------- */
+function dayKey() {
+  // Firestore daily quotas reset at midnight US Pacific time
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+async function recordVisit(n) {
+  try { await setDoc(doc(db, "usage", dayKey()), { visits: increment(1), reads: increment(n) }, { merge: true }); } catch (e) {}
+}
+async function adminWrote(n) {
+  try { await setDoc(doc(db, "usage", dayKey()), { adminWrites: increment(n), visits: increment(0), reads: increment(0) }, { merge: true }); } catch (e) {}
+}
 
-let unsubscribe = null;
+/* ---------- announcements ---------- */
+let unsub = null, isAdmin = false, items = [], recorded = false;
+const seen = new Set();
+
 onAuthStateChanged(auth, user => {
-  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-
+  if (unsub) { unsub(); unsub = null; }
+  items = []; recorded = false; seen.clear();
   const email = (user && user.email || "").toLowerCase();
-  const isAdmin = ADMINS.includes(email);
-  const isClass = email === CLASS_EMAIL;
-
+  isAdmin = ADMINS.map(a => a.toLowerCase()).includes(email);
+  const isClass = email === CLASS_EMAIL.toLowerCase();
   if (user && !isAdmin && !isClass) {
     signOut(auth);
     $("msg").textContent = "That account is not allowed.";
     return;
   }
-
-  $("loginBox").hidden = !!user;
-  $("appBox").hidden = !user;
-  if (!user) return;
-
-  $("postBox").hidden = !isAdmin;
-
-  const q = query(collection(db, "announcements"), orderBy("time", "desc"), limit(20));
-  unsubscribe = onSnapshot(q,
-    snap => {
-      const list = $("list");
-      list.innerHTML = "";
-      if (snap.empty) list.textContent = "No announcements yet.";
-      snap.docs.forEach(d => {
-        const a = d.data();
-        const card = document.createElement("div");
-        card.className = "card";
-
-        const h = document.createElement("h3");
-        h.textContent = a.title;
-
-        const meta = document.createElement("div");
-        meta.className = "meta";
-        const when = a.time ? a.time.toDate().toLocaleString() : "just now";
-        meta.textContent = a.author + " · " + when;
-
-        const p = document.createElement("p");
-        p.textContent = a.body;
-
-        card.append(h, meta, p);
-
-        if (isAdmin) {
-          const del = document.createElement("button");
-          del.textContent = "Delete";
-          del.onclick = () => {
-            if (confirm("Delete this announcement?"))
-              deleteDoc(doc(db, "announcements", d.id)).catch(e => alert(e.message));
-          };
-          card.appendChild(del);
-        }
-        list.appendChild(card);
-      });
-    },
-    err => { $("list").textContent = "Could not load announcements: " + err.message; }
-  );
+  $("loginView").hidden = !!user;
+  $("appView").hidden = !user;
+  closeSheets();
+  if (!user) { $("list").innerHTML = ""; return; }
+  $("adminbar").hidden = !isAdmin;
+  const q = query(collection(db, "announcements"), orderBy("order"), limit(30));
+  unsub = onSnapshot(q, snap => {
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+    if (!recorded) { recorded = true; recordVisit(Math.max(1, snap.size)); }
+  }, err => { $("list").textContent = "Could not load announcements: " + err.message; });
 });
+
+function fmtDate(a) {
+  try {
+    return a.time ? a.time.toDate().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "just now";
+  } catch (e) { return ""; }
+}
+function mk(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function render() {
+  const list = $("list");
+  list.innerHTML = "";
+  if (!items.length) { list.appendChild(mk("div", "empty", "Nothing pinned up yet 📌")); return; }
+  items.forEach((a, i) => {
+    const cat = CATS[a.category] || CATS.reminder;
+    const card = mk("article", "card");
+    if (!seen.has(a.id)) { card.classList.add("pop"); card.style.animationDelay = (i * 0.08) + "s," + (0.6 + i * 0.08) + "s"; seen.add(a.id); }
+    card.appendChild(mk("div", "tape"));
+    card.appendChild(mk("div", "tag t-" + (a.category || "reminder"), cat.icon + " " + cat.label));
+    card.appendChild(mk("h3", "", a.title || ""));
+    card.appendChild(mk("div", "meta", (a.author || "") + " · " + fmtDate(a)));
+    const body = mk("div", "body");
+    body.appendChild(cleanFragment(a.bodyHtml || ""));
+    card.appendChild(body);
+
+    const reacts = mk("div", "reacts");
+    [["fire", "🔥"], ["heart", "❤️"], ["confetti", "🎉"]].forEach(([type, emo]) => {
+      const b = mk("button", "", emo);
+      b.type = "button";
+      b.setAttribute("aria-label", type);
+      b.onclick = () => burst(card, b, type);
+      reacts.appendChild(b);
+    });
+    card.appendChild(reacts);
+
+    if (isAdmin) {
+      const adm = mk("div", "adm");
+      const mkBtn = (txt, label, fn, dis) => {
+        const b = mk("button", "ib", txt);
+        b.type = "button"; b.setAttribute("aria-label", label); b.disabled = !!dis;
+        if (dis) b.style.opacity = .35;
+        b.onclick = fn; adm.appendChild(b);
+      };
+      mkBtn("▲", "Move up", () => move(i, -1), i === 0);
+      mkBtn("▼", "Move down", () => move(i, 1), i === items.length - 1);
+      mkBtn("✎", "Edit", () => openEditor(a));
+      mkBtn("🗑", "Delete", async () => {
+        if (!confirm("Delete this announcement?")) return;
+        try { await deleteDoc(doc(db, "announcements", a.id)); await adminWrote(1); }
+        catch (e) { alert("Could not delete: " + e.message); }
+      });
+      card.appendChild(adm);
+    }
+    card.appendChild(mk("div", "fx"));
+    list.appendChild(card);
+  });
+}
+
+/* ---------- reactions (visual only, nothing is saved) ---------- */
+const CONF = ["#a9d6f5", "#f4ecd8", "#c8f0c8", "#f7c5c5", "#fbf1a9", "#8fcdf7"];
+function burst(card, btn, type) {
+  const fx = card.querySelector(".fx");
+  const c = card.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const x = b.left - c.left + b.width / 2, y = b.top - c.top + b.height / 2;
+  const N = type === "confetti" ? 28 : 9;
+  for (let i = 0; i < N; i++) {
+    const p = mk("span", "p " + type);
+    p.style.left = x + "px"; p.style.top = y + "px";
+    let dx, dy, rot, t;
+    if (type === "fire") {
+      p.textContent = "🔥"; dx = (Math.random() - .5) * 80; dy = -(60 + Math.random() * 100);
+      rot = (Math.random() - .5) * 40; t = .9 + Math.random() * .5;
+    } else if (type === "heart") {
+      p.textContent = Math.random() < .5 ? "❤️" : "💙"; dx = (Math.random() - .5) * 130; dy = -(70 + Math.random() * 120);
+      rot = (Math.random() - .5) * 60; t = 1.1 + Math.random() * .6;
+    } else {
+      p.style.background = CONF[i % CONF.length]; dx = (Math.random() - .5) * 280; dy = -(30 + Math.random() * 170);
+      rot = Math.random() * 720; t = 1 + Math.random() * .6;
+    }
+    p.style.setProperty("--dx", dx + "px"); p.style.setProperty("--dy", dy + "px");
+    p.style.setProperty("--rot", rot + "deg"); p.style.setProperty("--t", t + "s");
+    p.style.animationDelay = (Math.random() * .2) + "s";
+    fx.appendChild(p);
+    setTimeout(() => p.remove(), (t + .3) * 1000);
+  }
+}
+
+/* ---------- reordering ---------- */
+async function move(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= items.length) return;
+  const a = items[i], b = items[j];
+  const batch = writeBatch(db);
+  batch.update(doc(db, "announcements", a.id), { order: b.order });
+  batch.update(doc(db, "announcements", b.id), { order: a.order });
+  try { await batch.commit(); await adminWrote(2); }
+  catch (e) { alert("Could not reorder: " + e.message); }
+}
+
+/* ---------- editor ---------- */
+const ed = $("editor");
+let editingId = null, curCat = "reminder", lastTpl = "";
+
+function setCat(c) {
+  curCat = c;
+  document.querySelectorAll("#chips .chip").forEach(b => b.classList.toggle("on", b.dataset.cat === c));
+  $("titleIn").placeholder = CATS[c].ph;
+  if (!editingId) {
+    const cur = ed.innerHTML.trim();
+    if (cur === "" || cur === lastTpl) { ed.innerHTML = TPL[c]; lastTpl = ed.innerHTML; }
+  }
+}
+document.querySelectorAll("#chips .chip").forEach(b => b.onclick = () => setCat(b.dataset.cat));
+
+function closeSheets() { $("editSheet").hidden = true; $("usageSheet").hidden = true; }
+
+function openEditor(a) {
+  editingId = a ? a.id : null;
+  $("sheetTitle").textContent = a ? "Edit announcement" : "New announcement";
+  $("titleIn").value = a ? (a.title || "") : "";
+  ed.innerHTML = a ? serialize(cleanFragment(a.bodyHtml || "")) : "";
+  lastTpl = "";
+  setCat(a && CATS[a.category] ? a.category : "reminder");
+  $("editSheet").hidden = false;
+}
+$("newBtn").onclick = () => openEditor(null);
+$("cancelBtn").onclick = closeSheets;
+
+document.querySelectorAll("#tools [data-cmd]").forEach(b => {
+  const keep = e => e.preventDefault();
+  b.addEventListener("pointerdown", keep);
+  b.addEventListener("mousedown", keep);
+  b.addEventListener("click", () => {
+    ed.focus();
+    if (b.dataset.cmd === "hiliteColor") {
+      document.execCommand("styleWithCSS", false, true);
+      document.execCommand("hiliteColor", false, b.dataset.val);
+      document.execCommand("styleWithCSS", false, false);
+    } else {
+      document.execCommand(b.dataset.cmd, false, null);
+    }
+  });
+});
+
+const linkBtn = $("linkBtn");
+["pointerdown", "mousedown"].forEach(ev => linkBtn.addEventListener(ev, e => e.preventDefault()));
+linkBtn.onclick = () => {
+  const sel = window.getSelection();
+  if (!sel.rangeCount || sel.isCollapsed || !ed.contains(sel.anchorNode)) {
+    alert("Select the text you want to turn into a link first.");
+    return;
+  }
+  const range = sel.getRangeAt(0).cloneRange();
+  let url = prompt("Link address (https://…)");
+  if (!url) return;
+  url = url.trim();
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  try { new URL(url); } catch (e) { alert("That doesn't look like a valid link."); return; }
+  sel.removeAllRanges(); sel.addRange(range); ed.focus();
+  document.execCommand("createLink", false, url);
+};
+
+ed.addEventListener("paste", e => {
+  e.preventDefault();
+  const t = (e.clipboardData || window.clipboardData).getData("text/plain");
+  document.execCommand("insertText", false, t);
+});
+ed.addEventListener("input", () => {
+  if (!ed.textContent.trim() && (ed.innerHTML === "<br>" || ed.innerHTML === "<div><br></div>")) ed.innerHTML = "";
+});
+
+$("saveBtn").onclick = async () => {
+  const title = $("titleIn").value.trim();
+  const html = serialize(cleanFragment(ed.innerHTML));
+  if (!title) return alert("Add a title first.");
+  if (!ed.textContent.trim()) return alert("Write something in the details.");
+  if (html.length > 20000) return alert("That's too long — please shorten it.");
+  $("saveBtn").disabled = true;
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, "announcements", editingId), { category: curCat, title, bodyHtml: html, updated: serverTimestamp() });
+    } else {
+      await addDoc(collection(db, "announcements"), {
+        category: curCat, title, bodyHtml: html, order: -Date.now(),
+        author: auth.currentUser.displayName || auth.currentUser.email, time: serverTimestamp()
+      });
+    }
+    await adminWrote(1);
+    closeSheets();
+  } catch (e) { alert("Could not save: " + e.message); }
+  $("saveBtn").disabled = false;
+};
+
+/* ---------- usage panel ---------- */
+const fmtN = n => n.toLocaleString();
+function fmtBytes(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+function statBlock(label, valTxt, val, max) {
+  const wrap = mk("div", "stat");
+  const l = mk("div", "lbl"); l.append(mk("span", "", label), mk("span", "", valTxt));
+  const bar = mk("div", "bar"), fill = mk("div", "fill" + (val / max > .8 ? " warn" : ""));
+  fill.style.width = Math.max(1, Math.min(100, val / max * 100)) + "%";
+  bar.appendChild(fill); wrap.append(l, bar);
+  return wrap;
+}
+async function showUsage() {
+  $("usageSheet").hidden = false;
+  const body = $("usageBody");
+  body.textContent = "Loading…";
+  let u = { visits: 0, reads: 0, adminWrites: 0 };
+  try {
+    const s = await getDoc(doc(db, "usage", dayKey()));
+    if (s.exists()) u = { ...u, ...s.data() };
+  } catch (e) { body.textContent = "Could not load usage: " + e.message; return; }
+  const enc = new TextEncoder();
+  const bytes = items.reduce((n, a) => n + enc.encode(JSON.stringify({
+    category: a.category, title: a.title, bodyHtml: a.bodyHtml, author: a.author })).length + 120, 0);
+  const writes = (u.visits || 0) + (u.adminWrites || 0);
+  body.innerHTML = "";
+  body.append(
+    statBlock("Reads today (est.)", fmtN(u.reads || 0) + " / " + fmtN(LIMITS.reads), u.reads || 0, LIMITS.reads),
+    statBlock("Writes / deletes today (est.)", fmtN(writes) + " / " + fmtN(LIMITS.writes), writes, LIMITS.writes),
+    statBlock("Storage (est.)", fmtBytes(bytes) + " / 1 GiB", bytes, LIMITS.storage),
+    mk("p", "note", "Visits today: " + fmtN(u.visits || 0) + ". These are estimates counted by this page: each visit adds the announcements it loaded as reads, and one write. Storage is based on the announcements currently loaded. For exact numbers open Firebase console → Firestore → Usage. Daily quotas reset at midnight US Pacific time (about 4 PM Malaysia time, 3 PM during US daylight saving).")
+  );
+}
+$("usageBtn").onclick = showUsage;
+$("usageRefresh").onclick = showUsage;
+$("usageClose").onclick = closeSheets;
 </script>
 </body>
 </html>
